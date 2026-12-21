@@ -74,4 +74,17 @@ void main() {
       throwsAuthMessage('Email is already registered'),
     );
   });
+
+  test('database failures become AuthException, not a crash', () async {
+    await db.close();
+
+    await expectLater(
+      repository.login('jane@example.com', 'secret123'),
+      throwsAuthMessage('Could not log in'),
+    );
+    await expectLater(
+      repository.register('jane@example.com', 'secret123'),
+      throwsAuthMessage('Could not create account'),
+    );
+  });
 }

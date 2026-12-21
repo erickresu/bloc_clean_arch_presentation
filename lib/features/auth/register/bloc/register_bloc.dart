@@ -20,6 +20,10 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     final email = event.email.trim();
     final password = event.password;
 
+    // A bloc skips a state equal to the current one. Clear the old error first,
+    // so the same error shows again on the next tap.
+    if (state is RegisterFailure) emit(const RegisterInitial());
+
     if (email.isEmpty || password.isEmpty) {
       // Fields are empty: show error, skip the repository call
       emit(const RegisterFailure('Email and password are required'));

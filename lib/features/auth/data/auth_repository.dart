@@ -36,13 +36,18 @@ class AuthRepository {
   }
 
   Future<void> login(String email, String password) async {
-    final rows = await _db.query(
-      'users',
-      columns: ['password_hash', 'salt'],
-      where: 'email = ?',
-      whereArgs: [email.toLowerCase()],
-      limit: 1,
-    );
+    final List<Map<String, Object?>> rows;
+    try {
+      rows = await _db.query(
+        'users',
+        columns: ['password_hash', 'salt'],
+        where: 'email = ?',
+        whereArgs: [email.toLowerCase()],
+        limit: 1,
+      );
+    } on DatabaseException {
+      throw const AuthException('Could not log in');
+    }
 
     // Same message for "no such email" and "wrong password",
     // so nobody can probe which emails are registered.

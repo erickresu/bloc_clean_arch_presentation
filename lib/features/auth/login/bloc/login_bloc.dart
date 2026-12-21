@@ -20,6 +20,10 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     final email = event.email.trim();
     final password = event.password;
 
+    // A bloc skips a state equal to the current one. Clear the old error first,
+    // so the same error shows again on the next tap.
+    if (state is LoginFailure) emit(const LoginInitial());
+
     if (email.isEmpty || password.isEmpty) {
       // Fields are empty: show error, skip the repository call
       emit(const LoginFailure('Email and password are required'));
