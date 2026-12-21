@@ -11,7 +11,11 @@ device, so there is no server or API key to set up.
 ```bash
 flutter pub get
 flutter run        # start an emulator or plug in a phone first
-flutter test       # run all tests
+flutter test       # run all tests that need no device
+
+# run the full register and login flow on a simulator or phone
+flutter devices
+flutter test integration_test -d <device-id>
 ```
 
 Try it: tap **No account? Register**, create an account, then log in with the
@@ -47,6 +51,13 @@ lib/
           register_page.dart       the register screen
 test/
   features/auth/...                same folders as lib/
+  helpers/
+    fake_auth_repository.dart      stand-in repository for widget tests
+  readme_test.dart                 fails when this README and the files disagree
+integration_test/
+  auth_flow_test.dart              the whole flow on a real device
+.claude/skills/                    instructions that teach the AI this project's patterns
+CLAUDE.md                          project rules the AI reads at the start of every chat
 ```
 
 The layers only talk in one direction:
@@ -109,6 +120,9 @@ on<LoginSubmitted>(_onLoginSubmitted);   // "when this event comes, run this met
 
 Inside `_onLoginSubmitted`:
 
+- Is an old error still the current state? `emit(LoginInitial())` first. A bloc
+  skips a state that equals the current one, so without this step a second tap
+  with the same mistake would show nothing.
 - Empty fields? `emit(LoginFailure('Email and password are required'))` and stop.
   The database is not touched.
 - Otherwise `emit(LoginLoading())`, then call `authRepository.login(...)`.
@@ -192,11 +206,19 @@ or argon2, or a real auth server.
 
 ## Tests
 
-| File | What it tests | How |
-|------|---------------|-----|
-| `test/features/auth/login/login_bloc_test.dart` | `LoginBloc` emits the right states | Fake repository, no database |
-| `test/features/auth/register/register_bloc_test.dart` | `RegisterBloc` emits the right states | Fake repository, no database |
-| `test/features/auth/data/auth_repository_test.dart` | register/login against real SQLite | In-memory SQLite (`sqflite_common_ffi`), empty for every test |
+There are four kinds, from fastest to slowest:
+
+| Kind | File | What it tests | How |
+|------|------|---------------|-----|
+| Bloc | `test/features/auth/login/login_bloc_test.dart` | `LoginBloc` emits the right states | Fake repository, no database |
+| Bloc | `test/features/auth/register/register_bloc_test.dart` | `RegisterBloc` emits the right states | Fake repository, no database |
+| Repository | `test/features/auth/data/auth_repository_test.dart` | register/login against real SQLite | In-memory SQLite (`sqflite_common_ffi`), empty for every test |
+| Widget | `test/features/auth/login/login_page_test.dart` | Spinner, messages, navigation, small screens | The real app with a fake repository |
+| Widget | `test/features/auth/register/register_page_test.dart` | Messages, going back to login, small screens | The real app with a fake repository |
+| Device | `integration_test/auth_flow_test.dart` | Register, restart the app, log in | Real screens and real SQLite on a simulator or phone |
+
+`test/readme_test.dart` is a small extra. It checks that this README mentions
+every Dart file, so the docs cannot fall behind unnoticed.
 
 A bloc test reads like the flow above: add an event, then expect the states in order.
 
